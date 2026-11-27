@@ -165,6 +165,8 @@ class CheckoutFlowTests(TestCase):
         payload = gzip.decompress(base64.b64decode(unquote(conteudo)))
         html_app = json.loads(payload)[0]
 
+        self.assertIn("font-family: Arial, Helvetica, sans-serif", html_app)
+        self.assertIn("font-size: 24px", html_app)
         self.assertIn("font-weight: 700", html_app)
         self.assertIn("width: 100%", html_app)
         self.assertIn(f"Pedido #{pedido.id}", html_app)
