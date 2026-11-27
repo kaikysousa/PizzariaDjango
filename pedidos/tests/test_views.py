@@ -1,5 +1,10 @@
+import base64
+import gzip
 import json
+import re
 from decimal import Decimal
+from html import unescape
+from urllib.parse import unquote
 
 from django.test import Client, TestCase
 from django.urls import reverse
@@ -136,6 +141,34 @@ class CheckoutFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, f"Pedido #{pedido.id}")
         self.assertContains(response, "Margherita")
+
+    def test_recibo_oferece_impressao_direta_para_mpt_ii(self):
+        pedido = criar_pedido(
+            itens=[{"ids": [self.margherita.id], "quantidade": 1}],
+            nome="Ana",
+            telefone="11999999999",
+            endereco="Rua A, 1",
+        )
+        response = self.client.get(
+            reverse("recibo", kwargs={"token": pedido.token})
+        )
+        html = response.content.decode()
+
+        self.assertContains(response, "Imprimir MPT-II")
+        match = re.search(r'href="(intent://[^"]+)"', html)
+        self.assertIsNotNone(match)
+        intent = unescape(match.group(1))
+        self.assertIn("scheme=print-intent", intent)
+        self.assertIn("package=com.farminos.print", intent)
+
+        conteudo = re.search(r"S\.content=([^;]+)", intent).group(1)
+        payload = gzip.decompress(base64.b64decode(unquote(conteudo)))
+        html_app = json.loads(payload)[0]
+
+        self.assertIn("font-weight: 700", html_app)
+        self.assertIn("width: 100%", html_app)
+        self.assertIn(f"Pedido #{pedido.id}", html_app)
+        self.assertIn("Margherita", html_app)
 
     def test_recibo_nao_usa_handler_inline_bloqueado_por_csp(self):
         pedido = criar_pedido(

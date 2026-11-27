@@ -1,11 +1,15 @@
+import base64
+import gzip
 import json
 import uuid
+from urllib.parse import quote
 
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
@@ -165,6 +169,22 @@ def checkout(request):
     )
 
 
+def _intent_impressao_app(request, pedido):
+    """Monta o intent HTML direto para o open-escpos, sem página fixa."""
+    html = render_to_string(
+        "pedidos/recibo-app.html",
+        {"pedido": pedido, "pizzaria_cnpj": settings.PIZZARIA_CNPJ},
+        request=request,
+    )
+    payload = gzip.compress(json.dumps([html]).encode("utf-8"))
+    conteudo = quote(base64.b64encode(payload).decode("ascii"), safe="")
+    return (
+        "intent://#Intent;scheme=print-intent;"
+        "package=com.farminos.print;"
+        f"S.content={conteudo};end"
+    )
+
+
 @never_cache
 def recibo(request, token):
     pedido = get_object_or_404(
@@ -176,7 +196,11 @@ def recibo(request, token):
     response = render(
         request,
         "pedidos/recibo.html",
-        {"pedido": pedido, "pizzaria_cnpj": settings.PIZZARIA_CNPJ},
+        {
+            "pedido": pedido,
+            "pizzaria_cnpj": settings.PIZZARIA_CNPJ,
+            "intent_url": _intent_impressao_app(request, pedido),
+        },
     )
     response["X-Robots-Tag"] = "noindex, nofollow"
     return response

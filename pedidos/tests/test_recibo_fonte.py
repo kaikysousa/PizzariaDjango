@@ -54,13 +54,10 @@ class ReciboFonteTests(SimpleTestCase):
             self.assertIn(altura, css_longo)
 
     def test_template_marca_recibo_longo(self):
-        template = (
-            Path(__file__).resolve().parents[2]
-            / "templates"
-            / "pedidos"
-            / "recibo.html"
-        ).read_text(encoding="utf-8")
-        self.assertIn("recibo--longo", template)
+        base = Path(__file__).resolve().parents[2] / "templates" / "pedidos"
+        template = (base / "recibo.html").read_text(encoding="utf-8")
+        conteudo = (base / "_recibo_conteudo.html").read_text(encoding="utf-8")
+        self.assertIn("recibo--longo", conteudo)
         self.assertIn("recibo-longo.css", template)
         self.assertIn("recibo-muito-longo.css", template)
 
