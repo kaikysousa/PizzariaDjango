@@ -391,5 +391,13 @@
     });
   }
 
+  if (document.body.dataset.limparCarrinho === "1") {
+    try {
+      localStorage.removeItem(CHAVE);
+    } catch (erro) {
+      /* modo privado pode bloquear o armazenamento */
+    }
+  }
+
   render();
 })();

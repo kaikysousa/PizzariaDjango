@@ -149,6 +149,7 @@ def checkout(request):
                 form.add_error(None, erro)
             else:
                 request.session.pop("carrinho", None)
+                request.session["limpar_carrinho"] = True
                 return redirect("acompanhar_pedido", token=pedido.token)
 
         form.marcar_erros_acessiveis()
@@ -244,6 +245,7 @@ def acompanhar_pedido(request, token):
                 pedido.status == Pedido.Status.AGUARDANDO_APROVACAO
             ),
             "cancelado": pedido.status == Pedido.Status.CANCELADO,
+            "limpar_carrinho": request.session.pop("limpar_carrinho", False),
         },
     )
     response["X-Robots-Tag"] = "noindex, nofollow"

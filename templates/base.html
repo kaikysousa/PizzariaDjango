@@ -18,7 +18,7 @@
   {% block extra_head %}{% endblock %}
   <noscript><style>[data-reveal]{opacity:1;transform:none}</style></noscript>
 </head>
-<body>
+<body{% if limpar_carrinho %} data-limpar-carrinho="1"{% endif %}>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
   <header class="topo">

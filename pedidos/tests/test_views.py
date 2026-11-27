@@ -105,6 +105,29 @@ class CheckoutFlowTests(TestCase):
             reverse("acompanhar_pedido", kwargs={"token": pedido.token}),
         )
 
+    def test_checkout_limpa_carrinho_local_no_acompanhamento(self):
+        self._revisar()
+        dados = dict(self.dados, checkout_token=self._checkout_token())
+
+        resposta = self.client.post(reverse("checkout"), dados)
+
+        pedido = Pedido.objects.get()
+        self.assertRedirects(
+            resposta,
+            reverse("acompanhar_pedido", kwargs={"token": pedido.token}),
+            fetch_redirect_response=False,
+        )
+
+        acompanhar = self.client.get(
+            reverse("acompanhar_pedido", kwargs={"token": pedido.token})
+        )
+        self.assertContains(acompanhar, 'data-limpar-carrinho="1"')
+
+        recarregado = self.client.get(
+            reverse("acompanhar_pedido", kwargs={"token": pedido.token})
+        )
+        self.assertNotContains(recarregado, 'data-limpar-carrinho="1"')
+
     def test_form_invalido_nao_cria_pedido(self):
         self._revisar()
         dados = dict(
