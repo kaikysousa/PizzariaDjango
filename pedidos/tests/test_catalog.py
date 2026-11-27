@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
@@ -78,3 +79,38 @@ class CatalogTests(TestCase):
         response = self.client.get(reverse("index"), {"categoria": "pizza"})
         nomes = [produto.nome for produto in response.context["produtos"]]
         self.assertEqual(nomes, sorted(nomes))
+
+
+class NavegacaoAdminTests(TestCase):
+    def setUp(self):
+        usuarios = get_user_model()
+        self.staff = usuarios.objects.create_user(
+            username="dono", password="senha-teste", is_staff=True
+        )
+        self.cliente = usuarios.objects.create_user(
+            username="cliente", password="senha-teste"
+        )
+
+    def test_staff_ve_links_de_gestao(self):
+        self.client.force_login(self.staff)
+        response = self.client.get(reverse("index"))
+
+        self.assertContains(response, reverse("painel_dashboard"))
+        self.assertContains(response, reverse("estoque:lista"))
+        self.assertContains(response, reverse("admin:index"))
+        self.assertContains(response, "Painel")
+
+    def test_cliente_comum_nao_ve_links_de_gestao(self):
+        self.client.force_login(self.cliente)
+        response = self.client.get(reverse("index"))
+
+        self.assertNotContains(response, reverse("painel_dashboard"))
+        self.assertNotContains(response, reverse("estoque:lista"))
+        self.assertNotContains(response, reverse("admin:index"))
+
+    def test_anonimo_nao_ve_links_de_gestao(self):
+        response = self.client.get(reverse("index"))
+
+        self.assertNotContains(response, reverse("painel_dashboard"))
+        self.assertNotContains(response, reverse("estoque:lista"))
+        self.assertNotContains(response, reverse("admin:index"))

@@ -142,6 +142,25 @@ h3 {
   color: var(--primaria-escura);
 }
 
+.botao-painel {
+  display: none;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-pill);
+  background: var(--superficie);
+  color: var(--tinta);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.botao-painel:hover {
+  border-color: var(--primaria);
+  color: var(--primaria-escura);
+}
+
 .botao-carrinho {
   display: inline-flex;
   align-items: center;
@@ -914,6 +933,10 @@ body:has(dialog[open]) {
 
   .topo__nav {
     display: none;
+  }
+
+  .botao-painel {
+    display: inline-flex;
   }
 }
 

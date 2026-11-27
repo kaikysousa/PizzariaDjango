@@ -29,7 +29,16 @@
 
       <nav class="topo__nav" aria-label="Principal">
         <a href="{% url 'index' %}#cardapio">Cardápio</a>
+        {% if request.user.is_staff %}
+          <a href="{% url 'painel_dashboard' %}">Painel</a>
+          <a href="{% url 'estoque:lista' %}">Estoque</a>
+          <a href="{% url 'admin:index' %}">Admin</a>
+        {% endif %}
       </nav>
+
+      {% if request.user.is_staff %}
+        <a class="botao-painel" href="{% url 'painel_dashboard' %}">Painel</a>
+      {% endif %}
 
       <a class="botao-carrinho" href="{% url 'index' %}#carrinho" data-abrir-carrinho aria-label="Abrir pedido">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 8H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="20" r="1.4" fill="currentColor"/><circle cx="18" cy="20" r="1.4" fill="currentColor"/></svg>
