@@ -195,6 +195,27 @@ class CheckoutCondominioE2ETests(GestaoE2EBaseTestCase):
         self.assertNotContains(pagina, "Ver recibo")
 
 
+class CheckoutStaffE2ETests(GestaoE2EBaseTestCase):
+    def test_staff_no_checkout_cria_pedido_de_balcao_aprovado(self):
+        self._login_staff()
+        self._revisar_carrinho([{"ids": [self.pizza.id], "quantidade": 1}])
+
+        resposta = self._enviar_checkout()
+
+        pedido = Pedido.objects.get()
+        self.assertRedirects(resposta, self._url_acompanhar(pedido))
+        self.assertEqual(pedido.origem, Pedido.Origem.BALCAO)
+        self.assertEqual(pedido.status, Pedido.Status.APROVADO)
+        self.assertEqual(pedido.aprovado_por, self.staff)
+        self.assertIsNotNone(pedido.aprovado_em)
+
+        self.mussarela.refresh_from_db()
+        self.assertEqual(self.mussarela.estoque_atual, Decimal("700.000"))
+        movimento = MovimentoEstoque.objects.get(pedido=pedido)
+        self.assertEqual(movimento.tipo, MovimentoEstoque.Tipo.SAIDA)
+        self.assertEqual(movimento.quantidade, Decimal("300.000"))
+
+
 class AprovacaoEstoqueE2ETests(GestaoE2EBaseTestCase):
     def test_aprovacao_baixa_estoque_registra_saida_e_libera_recibo(self):
         pedido = self._criar_pedido_cliente(

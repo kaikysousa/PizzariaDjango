@@ -20,6 +20,46 @@
   let meia = null;
   let toastTimer = null;
 
+  const precoNumerico = (valor) => {
+    if (typeof valor === "number") {
+      return Number.isFinite(valor) ? valor : NaN;
+    }
+    if (typeof valor !== "string") return NaN;
+
+    const limpo = valor.trim().replace(/[^\d,.-]/g, "");
+    if (!limpo) return NaN;
+
+    const normalizado = limpo.includes(",")
+      ? limpo.replace(/\./g, "").replace(",", ".")
+      : limpo;
+    const numero = Number(normalizado);
+    return Number.isFinite(numero) ? numero : NaN;
+  };
+
+  const precosDoCatalogo = () => {
+    const precos = new Map();
+    document.querySelectorAll(".js-adicionar").forEach((botao) => {
+      const id = Number(botao.dataset.id);
+      const preco = precoNumerico(botao.dataset.preco);
+      if (Number.isInteger(id) && Number.isFinite(preco)) {
+        precos.set(id, preco);
+      }
+    });
+    return precos;
+  };
+
+  const precoDoItem = (item, catalogo) => {
+    if (!Array.isArray(item?.ids) || item.ids.length === 0) return NaN;
+    const precos = item.ids.map((id) => catalogo.get(Number(id)));
+    if (precos.length === 1 && Number.isFinite(precos[0])) {
+      return precos[0];
+    }
+    if (precos.length === 2 && precos.every(Number.isFinite)) {
+      return (precos[0] + precos[1]) / 2;
+    }
+    return precoNumerico(item?.preco);
+  };
+
   const salvar = (carrinho) => {
     try {
       localStorage.setItem(CHAVE, JSON.stringify(carrinho));
@@ -31,23 +71,29 @@
   const ler = () => {
     try {
       const bruto = JSON.parse(localStorage.getItem(CHAVE)) || {};
+      const catalogo = precosDoCatalogo();
       const carrinho = {};
       let descartou = false;
+      let alterou = false;
       for (const [chave, item] of Object.entries(bruto)) {
-        const preco = Number(item?.preco);
+        const preco = precoDoItem(item, catalogo);
         const quantidade = Number(item?.quantidade);
         if (
           !Array.isArray(item?.ids) ||
           !Number.isFinite(preco) ||
+          preco <= 0 ||
           !Number.isInteger(quantidade) ||
           quantidade < 1
         ) {
           descartou = true;
           continue;
         }
+        if (preco !== item.preco || quantidade !== item.quantidade) {
+          alterou = true;
+        }
         carrinho[chave] = { ...item, preco, quantidade };
       }
-      if (descartou) salvar(carrinho);
+      if (descartou || alterou) salvar(carrinho);
       return carrinho;
     } catch (erro) {
       return {};
@@ -166,17 +212,24 @@
   };
 
   const adicionar = (ids, nome, preco) => {
+    const valor = precoNumerico(preco);
+    if (!(valor > 0)) {
+      toast("Não foi possível ler o preço. Recarregue a página.");
+      return;
+    }
+
     const carrinho = ler();
     const chave = chaveDe(ids);
     const existente = carrinho[chave];
 
     if (existente) {
       existente.quantidade += 1;
+      existente.preco = valor;
     } else {
       carrinho[chave] = {
         ids,
         nome,
-        preco: Number(preco),
+        preco: valor,
         quantidade: 1,
       };
     }
@@ -221,7 +274,11 @@
   const escolherMeia = (botao) => {
     const id = Number(botao.dataset.id);
     const nome = botao.dataset.nome;
-    const preco = Number(botao.dataset.preco);
+    const preco = precoNumerico(botao.dataset.preco);
+    if (!(preco > 0)) {
+      toast("Não foi possível ler o preço. Recarregue a página.");
+      return;
+    }
 
     if (!meia) {
       meia = { id, nome, preco };
