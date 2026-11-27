@@ -125,9 +125,21 @@ def checkout(request):
 
         form = PedidoForm(request.POST)
         if form.is_valid():
+            usuario_loja = (
+                request.user
+                if request.user.is_authenticated and request.user.is_staff
+                else None
+            )
             try:
                 pedido = criar_pedido(
-                    itens=request.session["carrinho"], **form.cleaned_data
+                    itens=request.session["carrinho"],
+                    origem=(
+                        Pedido.Origem.BALCAO
+                        if usuario_loja
+                        else Pedido.Origem.CLIENTE
+                    ),
+                    usuario=usuario_loja,
+                    **form.cleaned_data,
                 )
             except ValidationError as erro:
                 form.add_error(None, erro)
